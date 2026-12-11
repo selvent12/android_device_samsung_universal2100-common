@@ -332,4 +332,11 @@
     <integer-array name="non_removable_euicc_slots">
         <item>1</item>
     </integer-array>
+
+    <!-- Desktop mode (Android 17): LineageOS enables config_isDesktopModeSupported
+         for every device. The phone screen stays a phone; a monitor on USB-C
+         (DisplayPort alt mode) gets its own desktop. Also offer the developer
+         option so it can be toggled. -->
+    <bool name="config_isDesktopModeDevOptionSupported">true</bool>
+    <bool name="config_canInternalDisplayHostDesktops">false</bool>
 </resources>
