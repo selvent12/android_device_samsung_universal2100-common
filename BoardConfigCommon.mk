@@ -43,6 +43,11 @@ TARGET_KERNEL_CONFIG := \
     samsung/exynos2100.config \
     samsung/$(TARGET_DEVICE).config
 
+# Don't leak the build host's user/host name into /proc/version
+TARGET_KERNEL_ADDITIONAL_FLAGS += \
+    KBUILD_BUILD_USER=build \
+    KBUILD_BUILD_HOST=o1s-lineage
+
 
 ## DTB & DTBO
 BOARD_DTB_CFG := $(COMMON_PATH)/configs/kernel/$(TARGET_SOC).cfg
