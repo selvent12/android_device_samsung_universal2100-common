@@ -43,7 +43,6 @@ TARGET_KERNEL_CONFIG := \
     samsung/exynos2100.config \
     samsung/$(TARGET_DEVICE).config
 
-TARGET_KERNEL_NO_GCC := true
 
 ## DTB & DTBO
 BOARD_DTB_CFG := $(COMMON_PATH)/configs/kernel/$(TARGET_SOC).cfg
