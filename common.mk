@@ -341,8 +341,14 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.telephony.satellite.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.satellite.xml
 
-# IMS (VoLTE/VoWiFi) - only active when volte.xml is synced
-$(call inherit-product, $(COMMON_PATH)/ims/ims.mk)
+# IMS (VoLTE/VoWiFi) - LineageOS generic IMS (ImsStack, ImsMedia,
+# CarrierSettings, Iwlan, QNS). CarrierConfigOverlayIms turns VoLTE on per
+# carrier (generated, see ims/carrier_config/README.md).
+$(call inherit-product, hardware/lineage/generic-ims/ims.mk)
+
+PRODUCT_PACKAGES += \
+    CarrierConfigOverlayIms \
+    CarrierSettingsOverlayCommon
 
 # ipsec_tunnels feature
 PRODUCT_PACKAGES += \

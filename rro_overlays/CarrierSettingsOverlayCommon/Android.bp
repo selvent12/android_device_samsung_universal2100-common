@@ -4,6 +4,6 @@
 //
 
 runtime_resource_overlay {
-    name: "ImsStackOverlayExynos2100",
-    vendor: true,
+    name: "CarrierSettingsOverlayCommon",
+    product_specific: true,
 }
