@@ -346,6 +346,7 @@ PRODUCT_COPY_FILES += \
 $(call inherit-product, hardware/lineage/generic-ims/ims.mk)
 
 PRODUCT_PACKAGES += \
+    ImsModemBridge \
     CarrierConfigOverlayIms \
     CarrierSettingsOverlayCommon
 
