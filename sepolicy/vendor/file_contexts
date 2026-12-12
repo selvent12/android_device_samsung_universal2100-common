@@ -15,7 +15,6 @@
 # Fingerprint
 /dev/qbt2000_fd                              u:object_r:fp_sensor_device:s0
 /dev/qbt2000_ipc                             u:object_r:fp_sensor_device:s0
-/dev/goodix_fp                               u:object_r:fp_sensor_device:s0
 
 # Graphics
 /dev/mali[0-9]                               u:object_r:gpu_device:s0
@@ -28,7 +27,6 @@
 /dev/pn547                                   u:object_r:nfc_device:s0
 
 # NPU
-/dev/vertex10                                u:object_r:vendor_npu_device:s0
 
 # k250a
 /dev/k250a                                   u:object_r:k250a_device:s0
@@ -117,4 +115,3 @@
 /(vendor|system/vendor)/bin/hw/vendor\.lineage\.health-service\.samsung                            u:object_r:hal_lineage_health_default_exec:s0
 /(vendor|system/vendor)/bin/hw/vendor\.samsung\.hardware\.sysinput-service                         u:object_r:hal_samsung_sysinput_default_exec:s0
 /(vendor|system/vendor)/bin/hw/vendor\.samsung_slsi\.hardware\.epic-service                        u:object_r:hal_vendor_epic_service_default_exec:s0
-/(vendor|system/vendor)/bin/hw/samsung\.hardware\.media\.c2-service                                u:object_r:mediacodec_exec:s0
