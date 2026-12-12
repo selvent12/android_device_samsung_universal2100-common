@@ -120,6 +120,10 @@ PRODUCT_PACKAGES += \
     media_codecs_performance_c2.exynos2100 \
     media_profiles_V1_0.exynos2100
 
+# c2.exynos decoders return blocks that cannot be wrapped, which crashes
+# mediaserver when it extracts a video thumbnail
+$(call soong_config_set_bool,stagefright,target_disable_thumbnail_block_model,true)
+
 # Display
 PRODUCT_PACKAGES += \
     AdvancedDisplay
