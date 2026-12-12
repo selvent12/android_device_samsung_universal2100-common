@@ -2,3 +2,6 @@ r_dir_file(hal_health_default, sysfs_battery);
 
 # sys.boot_completed
 get_prop(hal_health_default, boot_status_prop)
+
+# Batteries of USB mice and keyboards (hidpp_battery_*) have no fixed sysfs path
+dontaudit hal_health_default sysfs:file r_file_perms;
