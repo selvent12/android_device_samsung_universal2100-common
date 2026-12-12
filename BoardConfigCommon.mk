@@ -38,6 +38,10 @@ include hardware/samsung_slsi-linaro/config/BoardConfig2100.mk
 ## Kernel source
 TARGET_LINUX_KERNEL_VERSION := 5.4
 TARGET_KERNEL_SOURCE := kernel/samsung/universal2100
+# clang r596125 (the lineage-24.0 default) emits no CFI jump table entry for
+# init_module/cleanup_module when the aliased initcall is not static. Cross-DSO
+# CFI then panics while loading s3c2410_wdt, fimc-is, gpu_cooling, pdic_notifier.
+TARGET_KERNEL_CLANG_VERSION := r563880c
 TARGET_KERNEL_CONFIG := \
     gki_defconfig \
     samsung/exynos2100.config \
