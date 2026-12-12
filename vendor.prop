@@ -100,6 +100,7 @@ ro.vendor.gpu.dataspace=1
 vendor.debug.c2.sbwc.enable=false
 debug.c2.use_dmabufheaps=1
 media.c2.dmabuf.padding=512
+media.c2.hal.selection=aidl
 debug.stagefright.c2inputsurface=-1
 debug.stagefright.c2-poolmask=1835008
 debug.stagefright.ccodec_delayed_params=1
