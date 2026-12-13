@@ -95,6 +95,8 @@ class ModemBridge extends Handler {
 
     /** Bit mask of the phones with IMS calls. Only used on the main thread. */
     private static int sPhonesInCall;
+    /** What the audio HAL knows, null if not sent yet: it keeps the state of an old process. */
+    private static Boolean sAudioInCall;
 
     private final Phone mPhone;
     private final String mLogPrefix;
@@ -201,6 +203,8 @@ class ModemBridge extends Handler {
             addCalls(calls, mImsPhone.getBackgroundCall());
         }
 
+        updateAudio(!calls.isEmpty());
+
         StringBuilder key = new StringBuilder();
         StringBuilder log = new StringBuilder();
         for (SehImsCall call : calls) {
@@ -225,20 +229,25 @@ class ModemBridge extends Handler {
             mSentCalls = key.toString();
         } catch (RemoteException e) {
             Log.w(TAG, mLogPrefix + "Cannot send the calls", e);
-            return;
         }
-        updateAudio(!calls.isEmpty());
     }
 
     /** The audio HAL is shared by both phones, and cannot tell IMS calls from VoIP apps. */
     private void updateAudio(boolean inCall) {
         int phone = 1 << mPhone.getPhoneId();
-        int phonesInCall = inCall ? sPhonesInCall | phone : sPhonesInCall & ~phone;
-        if ((phonesInCall != 0) != (sPhonesInCall != 0)) {
-            mPhone.getContext().getSystemService(AudioManager.class)
-                    .setParameters(inCall ? AUDIO_IMS_CALL_ON : AUDIO_IMS_CALL_OFF);
+        sPhonesInCall = inCall ? sPhonesInCall | phone : sPhonesInCall & ~phone;
+        boolean audioInCall = sPhonesInCall != 0;
+        if (sAudioInCall != null && sAudioInCall == audioInCall) {
+            return;
         }
-        sPhonesInCall = phonesInCall;
+        try {
+            mPhone.getContext().getSystemService(AudioManager.class)
+                    .setParameters(audioInCall ? AUDIO_IMS_CALL_ON : AUDIO_IMS_CALL_OFF);
+            sAudioInCall = audioInCall;
+        } catch (RuntimeException e) {
+            // The modem must still get the calls
+            Log.w(TAG, mLogPrefix + "Cannot set the audio profile", e);
+        }
     }
 
     private void addCalls(List<SehImsCall> calls, Call imsCall) {
