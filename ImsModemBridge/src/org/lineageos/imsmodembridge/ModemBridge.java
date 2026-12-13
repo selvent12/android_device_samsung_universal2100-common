@@ -104,6 +104,14 @@ class ModemBridge extends Handler {
     private final Phone mPhone;
     private final String mLogPrefix;
 
+    /** The codec can change without a call state change, shortly before the audio is routed. */
+    private final Connection.Listener mConnectionListener = new Connection.ListenerBase() {
+        @Override
+        public void onMediaAttributesChanged() {
+            sendMessageAtFrontOfQueue(obtainMessage(EVENT_CALLS_CHANGED));
+        }
+    };
+
     private ImsPhone mImsPhone;
     private int mSerial;
 
@@ -250,9 +258,14 @@ class ModemBridge extends Handler {
     /**
      * The audio HAL reads the band when the call audio starts or is routed again. The codec is known
      * shortly before that. A wrong band cuts the high frequencies of a wideband call, or makes a
-     * narrowband call quieter on the earpiece.
+     * narrowband call quieter on the earpiece. Circuit-switched calls use the same setting, and
+     * nothing else sets it for them.
      */
     private void updateAudioBand() {
+        if (sPhonesInCall == 0) {
+            setAudioBand("nb");
+            return;
+        }
         Connection connection = mImsPhone == null
                 ? null : mImsPhone.getForegroundCall().getEarliestConnection();
         if (connection == null && mImsPhone != null) {
@@ -263,7 +276,10 @@ class ModemBridge extends Handler {
         if (bandwidthKhz <= 0) {
             return;
         }
-        String band = bandwidthKhz <= 4 ? "nb" : bandwidthKhz <= 8 ? "wb" : "swb";
+        setAudioBand(bandwidthKhz <= 4 ? "nb" : bandwidthKhz <= 8 ? "wb" : "swb");
+    }
+
+    private void setAudioBand(String band) {
         if (!band.equals(sAudioBand) && setAudioParameters(AUDIO_BAND + band)) {
             Log.i(TAG, mLogPrefix + "Audio band: " + band);
             sAudioBand = band;
@@ -287,6 +303,8 @@ class ModemBridge extends Handler {
             if (state < 0 || calls.size() >= MAX_CALLS) {
                 continue;
             }
+            // Does nothing if it is already added
+            connection.addListener(mConnectionListener);
             SehImsCall call = new SehImsCall();
             call.state = state;
             call.type = VideoProfile.isVideo(connection.getVideoState())
