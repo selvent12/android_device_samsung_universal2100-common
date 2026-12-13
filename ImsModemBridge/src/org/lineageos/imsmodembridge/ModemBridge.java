@@ -96,8 +96,8 @@ class ModemBridge extends Handler {
 
     /** Network type of the registration the modem knows about, 0 if none, -1 if not sent yet. */
     private int mSentRat = -1;
-    /** Text form of the call list the modem knows about. */
-    private String mSentCalls = "";
+    /** Text form of the call list the modem knows about, null if not sent yet. */
+    private String mSentCalls;
 
     ModemBridge(Phone phone) {
         super(Looper.getMainLooper());
@@ -116,7 +116,7 @@ class ModemBridge extends Handler {
         try {
             if (msg.what == EVENT_RIL_CONNECTED) {
                 mSentRat = -1;
-                mSentCalls = "";
+                mSentCalls = null;
             }
             update();
         } catch (RuntimeException e) {
@@ -124,7 +124,7 @@ class ModemBridge extends Handler {
         }
         removeMessages(EVENT_CHECK);
         sendEmptyMessageDelayed(EVENT_CHECK,
-                mSentCalls.isEmpty() ? CHECK_IDLE_MS : CHECK_IN_CALL_MS);
+                TextUtils.isEmpty(mSentCalls) ? CHECK_IDLE_MS : CHECK_IN_CALL_MS);
     }
 
     private void update() {
@@ -146,8 +146,9 @@ class ModemBridge extends Handler {
 
     private void updateRegistration() {
         int rat = getRegistrationRat();
-        // The modem starts without a registration
-        if (rat == mSentRat || (rat == 0 && mSentRat == -1)) {
+        // Also send the first state if there is no registration: the modem keeps the old one when
+        // only this process or the RIL restarts
+        if (rat == mSentRat) {
             return;
         }
         boolean wifi = rat == TelephonyManager.NETWORK_TYPE_IWLAN;
