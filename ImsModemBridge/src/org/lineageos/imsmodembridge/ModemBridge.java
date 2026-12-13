@@ -8,6 +8,7 @@ package org.lineageos.imsmodembridge;
 
 import static org.lineageos.imsmodembridge.StartProvider.TAG;
 
+import android.media.AudioManager;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -87,6 +88,13 @@ class ModemBridge extends Handler {
 
     /** Tells the RIL that the call is from the IMS service. It ignores calls without this. */
     private static final String FROM_IMS_SERVICE = "-Y";
+
+    // Select the operator call tuning of the Samsung audio HAL, or the one for VoIP apps
+    private static final String AUDIO_IMS_CALL_ON = "g_call_state=32";
+    private static final String AUDIO_IMS_CALL_OFF = "g_call_state=16";
+
+    /** Bit mask of the phones with IMS calls. Only used on the main thread. */
+    private static int sPhonesInCall;
 
     private final Phone mPhone;
     private final String mLogPrefix;
@@ -217,7 +225,20 @@ class ModemBridge extends Handler {
             mSentCalls = key.toString();
         } catch (RemoteException e) {
             Log.w(TAG, mLogPrefix + "Cannot send the calls", e);
+            return;
         }
+        updateAudio(!calls.isEmpty());
+    }
+
+    /** The audio HAL is shared by both phones, and cannot tell IMS calls from VoIP apps. */
+    private void updateAudio(boolean inCall) {
+        int phone = 1 << mPhone.getPhoneId();
+        int phonesInCall = inCall ? sPhonesInCall | phone : sPhonesInCall & ~phone;
+        if ((phonesInCall != 0) != (sPhonesInCall != 0)) {
+            mPhone.getContext().getSystemService(AudioManager.class)
+                    .setParameters(inCall ? AUDIO_IMS_CALL_ON : AUDIO_IMS_CALL_OFF);
+        }
+        sPhonesInCall = phonesInCall;
     }
 
     private void addCalls(List<SehImsCall> calls, Call imsCall) {
