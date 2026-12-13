@@ -6,5 +6,6 @@ ro.bpf.kver_override=5.10.239
 # must not live in vendor.prop (it was silently dropped there).
 persist.sys.fuse.passthrough.enable=true
 
-# Loudspeaker gain of IMS calls in dB, before the compressor of ImsMedia
-persist.radio.imsmedia.speaker_gain_db=22
+# Call volume steps. The audio HAL assumes 5 if this is not set, and then never uses the 3 loudest
+# of the 8 steps in its call tuning.
+ro.config.vc_call_vol_steps=8
