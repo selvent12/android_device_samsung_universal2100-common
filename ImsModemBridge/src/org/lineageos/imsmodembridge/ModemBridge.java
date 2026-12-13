@@ -92,11 +92,14 @@ class ModemBridge extends Handler {
     // Select the operator call tuning of the Samsung audio HAL, or the one for VoIP apps
     private static final String AUDIO_IMS_CALL_ON = "g_call_state=32";
     private static final String AUDIO_IMS_CALL_OFF = "g_call_state=16";
+    /** Selects the call tuning for the bandwidth of the codec: nb, wb or swb. */
+    private static final String AUDIO_BAND = "g_call_band=";
 
     /** Bit mask of the phones with IMS calls. Only used on the main thread. */
     private static int sPhonesInCall;
     /** What the audio HAL knows, null if not sent yet: it keeps the state of an old process. */
     private static Boolean sAudioInCall;
+    private static String sAudioBand;
 
     private final Phone mPhone;
     private final String mLogPrefix;
@@ -204,6 +207,7 @@ class ModemBridge extends Handler {
         }
 
         updateAudio(!calls.isEmpty());
+        updateAudioBand();
 
         StringBuilder key = new StringBuilder();
         StringBuilder log = new StringBuilder();
@@ -237,16 +241,43 @@ class ModemBridge extends Handler {
         int phone = 1 << mPhone.getPhoneId();
         sPhonesInCall = inCall ? sPhonesInCall | phone : sPhonesInCall & ~phone;
         boolean audioInCall = sPhonesInCall != 0;
-        if (sAudioInCall != null && sAudioInCall == audioInCall) {
+        if ((sAudioInCall == null || sAudioInCall != audioInCall)
+                && setAudioParameters(audioInCall ? AUDIO_IMS_CALL_ON : AUDIO_IMS_CALL_OFF)) {
+            sAudioInCall = audioInCall;
+        }
+    }
+
+    /**
+     * The audio HAL reads the band when the call audio starts or is routed again. The codec is known
+     * shortly before that. A wrong band cuts the high frequencies of a wideband call, or makes a
+     * narrowband call quieter on the earpiece.
+     */
+    private void updateAudioBand() {
+        Connection connection = mImsPhone == null
+                ? null : mImsPhone.getForegroundCall().getEarliestConnection();
+        if (connection == null && mImsPhone != null) {
+            connection = mImsPhone.getRingingCall().getEarliestConnection();
+        }
+        // Until the codec is negotiated the bandwidth is 0, while the codec has a preliminary value
+        float bandwidthKhz = connection == null ? 0 : connection.getAudioCodecBandwidthKhz();
+        if (bandwidthKhz <= 0) {
             return;
         }
+        String band = bandwidthKhz <= 4 ? "nb" : bandwidthKhz <= 8 ? "wb" : "swb";
+        if (!band.equals(sAudioBand) && setAudioParameters(AUDIO_BAND + band)) {
+            Log.i(TAG, mLogPrefix + "Audio band: " + band);
+            sAudioBand = band;
+        }
+    }
+
+    private boolean setAudioParameters(String parameters) {
         try {
-            mPhone.getContext().getSystemService(AudioManager.class)
-                    .setParameters(audioInCall ? AUDIO_IMS_CALL_ON : AUDIO_IMS_CALL_OFF);
-            sAudioInCall = audioInCall;
+            mPhone.getContext().getSystemService(AudioManager.class).setParameters(parameters);
+            return true;
         } catch (RuntimeException e) {
             // The modem must still get the calls
-            Log.w(TAG, mLogPrefix + "Cannot set the audio profile", e);
+            Log.w(TAG, mLogPrefix + "Cannot set " + parameters, e);
+            return false;
         }
     }
 
