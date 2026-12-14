@@ -214,7 +214,7 @@ static void shimOnRequestComplete(RIL_Token token, RIL_Errno error, void* respon
         const char* originalSmsc = static_cast<const char*>(response);
         std::string fixedSmsc = fixSmscAddress(originalSmsc);
 
-        ALOGI("sec-ril-shim: GET_SMSC_ADDRESS response: %s -> %s", originalSmsc, fixedSmsc.c_str());
+        ALOGI("sec-ril-shim: fixed the GET_SMSC_ADDRESS response");
 
         gRealEnv->OnRequestComplete(token, error, const_cast<char*>(fixedSmsc.c_str()),
                                     fixedSmsc.length() + 1);
