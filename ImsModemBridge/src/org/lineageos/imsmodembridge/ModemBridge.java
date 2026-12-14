@@ -18,14 +18,18 @@ import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.telecom.VideoProfile;
 import android.telephony.TelephonyManager;
+import android.telephony.ims.AudioCodecAttributes;
+import android.telephony.ims.ImsCallProfile;
 import android.telephony.ims.stub.ImsRegistrationImplBase;
 import android.text.TextUtils;
 import android.util.Log;
 
+import com.android.ims.ImsCall;
 import com.android.internal.telephony.Call;
 import com.android.internal.telephony.Connection;
 import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.imsphone.ImsPhone;
+import com.android.internal.telephony.imsphone.ImsPhoneConnection;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -272,11 +276,27 @@ class ModemBridge extends Handler {
             connection = mImsPhone.getRingingCall().getEarliestConnection();
         }
         // Until the codec is negotiated the bandwidth is 0, while the codec has a preliminary value
-        float bandwidthKhz = connection == null ? 0 : connection.getAudioCodecBandwidthKhz();
+        float bandwidthKhz = connection == null ? 0 : getBandwidthKhz(connection);
         if (bandwidthKhz <= 0) {
             return;
         }
         setAudioBand(bandwidthKhz <= 4 ? "nb" : bandwidthKhz <= 8 ? "wb" : "swb");
+    }
+
+    /**
+     * The connection only gets the codec of an incoming call when it is answered, at about the same
+     * time as the audio is routed. The call has it from the start.
+     */
+    private static float getBandwidthKhz(Connection connection) {
+        float bandwidthKhz = connection.getAudioCodecBandwidthKhz();
+        if (bandwidthKhz > 0 || !(connection instanceof ImsPhoneConnection imsConnection)) {
+            return bandwidthKhz;
+        }
+        ImsCall imsCall = imsConnection.getImsCall();
+        ImsCallProfile profile = imsCall == null ? null : imsCall.getCallProfile();
+        AudioCodecAttributes codec = profile == null || profile.mMediaProfile == null
+                ? null : profile.mMediaProfile.getAudioCodecAttributes();
+        return codec == null ? 0 : codec.getBandwidthRangeKhz().getUpper();
     }
 
     private void setAudioBand(String band) {

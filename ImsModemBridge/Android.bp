@@ -11,7 +11,10 @@ android_app {
     platform_apis: true,
     privileged: true,
     system_ext_specific: true,
-    libs: ["telephony-common"],
+    libs: [
+        "ims-common",
+        "telephony-common",
+    ],
     static_libs: ["vendor.samsung.hardware.radio.network-V1-java"],
     optimize: {
         enabled: false,
